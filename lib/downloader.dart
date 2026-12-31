@@ -1,8 +1,8 @@
-import 'style.dart';
 import 'config.dart';
 import 'io/copy.dart';
 import 'io/exec.dart';
 import 'io/picker.dart';
+import 'security/url.dart';
 import 'ui/dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -16,119 +16,148 @@ class YouTubeDownloader extends StatefulWidget {
 }
 
 class _YouTubeDownloaderState extends State<YouTubeDownloader> {
-  String saveFolder = "";
-  TextEditingController urlInput = TextEditingController(text: "");
+  String saveFolder = '';
+  String? urlError;
+  bool busy = false;
+  final TextEditingController urlInput = TextEditingController();
 
   @override
   void initState() {
-    copyFolder();
     super.initState();
+    copyFolder();
+  }
+
+  @override
+  void dispose() {
+    urlInput.dispose();
+    super.dispose();
+  }
+
+  Future<void> _download() async {
+    final uri = parseDownloadUrl(urlInput.text);
+    if (uri == null) {
+      setState(() => urlError = 'invalid_url'.tr());
+      return;
+    }
+    if (!isSafeSaveDirectory(saveFolder)) {
+      return;
+    }
+
+    setState(() {
+      urlError = null;
+      busy = true;
+    });
+    EasyLoading.show(status: 'downloading'.tr());
+    try {
+      final result = await runYtDlp(uri.toString(), saveFolder);
+      if (!mounted) return;
+      final failKey = switch (result.message) {
+        'missing_tools' => 'missing_tools_message',
+        'invalid_url' => 'invalid_url',
+        'invalid_folder' => 'invalid_folder',
+        _ => 'download_fail_message',
+      };
+      showResult(
+        context,
+        result.ok ? 'download_success'.tr() : 'download_fail'.tr(),
+        result.ok ? 'download_success_message'.tr() : failKey.tr(),
+      );
+    } finally {
+      EasyLoading.dismiss();
+      if (mounted) {
+        setState(() => busy = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    double currentWidth = MediaQuery.of(context).size.width;
+    final width = MediaQuery.sizeOf(context).width;
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text("title".tr()),
+        title: Text('title'.tr()),
         actions: supportedLocales.entries
             .map(
               (entry) => Padding(
-                padding: EdgeInsets.only(right: 20),
+                padding: const EdgeInsets.only(right: 8),
                 child: TextButton(
-                  onPressed: () {
-                    context.setLocale(entry.value);
-                  },
+                  onPressed: () => context.setLocale(entry.value),
                   child: Text(entry.key),
                 ),
               ),
             )
             .toList(),
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: 50,
-            horizontal: currentWidth > 1200 ? currentWidth * 0.25 : currentWidth * 0.05,
-          ),
-          child: Column(
-            children: [
-              step1EnterUrl(),
-              const SizedBox(height: 30),
-              if (urlInput.text.isNotEmpty) step2SelectSaveFolder(),
-              const SizedBox(height: 10),
-              if (saveFolder.isNotEmpty) Text(saveFolder),
-              const SizedBox(height: 30),
-              if (urlInput.text.isNotEmpty && saveFolder.isNotEmpty) step3RunDownloader()
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: IntrinsicHeight(
-        child: Container(
-          alignment: Alignment.center,
-          color: Colors.black,
-          padding: EdgeInsets.symmetric(vertical: 10),
-          child: Text(
-            "Connection Lee. Copyright © 2024 Video Downloader GUI. All rights reserved.",
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white,
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: EdgeInsets.symmetric(
+                vertical: 32,
+                horizontal: width > 800 ? 24 : 16,
+              ),
+              children: [
+                Text('legal_notice'.tr(), style: textTheme.bodyMedium),
+                const SizedBox(height: 24),
+                TextField(
+                  autofocus: true,
+                  controller: urlInput,
+                  enabled: !busy,
+                  keyboardType: TextInputType.url,
+                  onChanged: (_) {
+                    setState(() => urlError = null);
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'input_label'.tr(),
+                    hintText: 'input_hint'.tr(),
+                    errorText: urlError,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.tonalIcon(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final value = await selectFolder();
+                          if (!mounted) return;
+                          setState(() => saveFolder = value);
+                        },
+                  icon: const Icon(Icons.folder_open),
+                  label: Text('select_folder'.tr()),
+                ),
+                if (saveFolder.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text('${'save_to'.tr()} $saveFolder'),
+                ],
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: busy ||
+                          parseDownloadUrl(urlInput.text) == null ||
+                          saveFolder.isEmpty
+                      ? null
+                      : _download,
+                  icon: const Icon(Icons.download),
+                  label: Text('download'.tr()),
+                ),
+              ],
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget step1EnterUrl() {
-    return TextField(
-      autofocus: true,
-      controller: urlInput,
-      onChanged: (value) {
-        if (value.isEmpty) saveFolder = "";
-        setState(() {});
-      },
-      decoration: InputDecoration(
-        hintText: "input_hint".tr(),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+          child: Text(
+            'copyright'.tr(),
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall,
+          ),
+        ),
       ),
-    );
-  }
-
-  Widget step2SelectSaveFolder() {
-    return TextButton(
-      onPressed: () {
-        selectFolder().then((value) {
-          setState(() {
-            saveFolder = value;
-          });
-        });
-      },
-      style: buttonStyle(),
-      child: Text("select_folder".tr()),
-    );
-  }
-
-  Widget step3RunDownloader() {
-    return TextButton.icon(
-      onPressed: () {
-        EasyLoading.show(status: 'downloading'.tr());
-
-        runYtDlp(urlInput.text, saveFolder).then(
-          (value) {
-            EasyLoading.dismiss();
-            showResult(
-              context,
-              value ? "download_success".tr() : "download_fail".tr(),
-              value ? "download_success_message".tr() : "download_fail_message".tr(),
-            );
-          },
-        );
-      },
-      label: Text("download".tr()),
-      style: buttonStyle(),
-      icon: Icon(Icons.download),
     );
   }
 }

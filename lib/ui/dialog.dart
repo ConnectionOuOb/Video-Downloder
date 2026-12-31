@@ -1,21 +1,17 @@
-import '../style.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 
-showResult(BuildContext context, String title, String content) {
-  showDialog(
+void showResult(BuildContext context, String title, String content) {
+  showDialog<void>(
     context: context,
     builder: (context) {
       return AlertDialog(
         title: Text(title),
         content: Text(content),
         actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-            },
-            style: buttonStyle(),
-            child: Text("ok".tr()),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('ok'.tr()),
           ),
         ],
       );
