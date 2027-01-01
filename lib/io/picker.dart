@@ -1,5 +1,10 @@
 import 'package:file_picker/file_picker.dart';
 
-Future<String> selectFolder() async {
-  return await FilePicker.platform.getDirectoryPath() ?? '';
+/// Returns the chosen directory, or `null` when the user cancels.
+Future<String?> selectFolder() async {
+  final value = await FilePicker.platform.getDirectoryPath();
+  if (value == null || value.trim().isEmpty) {
+    return null;
+  }
+  return value;
 }
