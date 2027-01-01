@@ -1,11 +1,11 @@
 {
-    "name": "Video_Downloader",
-    "short_name": "Video_Downloader",
+    "name": "Video Downloader",
+    "short_name": "Video Downloader",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#hexcode",
-    "theme_color": "#hexcode",
-    "description": "Youtube videos downloder",
+    "background_color": "#F0FDFA",
+    "theme_color": "#0D9488",
+    "description": "Save a single video from an http or https URL",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
