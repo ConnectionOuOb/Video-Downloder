@@ -8,12 +8,17 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
+  EasyLoading.instance
+    ..userInteractions = false
+    ..dismissOnTap = false
+    ..maskType = EasyLoadingMaskType.black;
 
   runApp(
     EasyLocalization(
       supportedLocales: supportedLocales.values.toList(),
       path: 'assets/translations',
       fallbackLocale: const Locale('en', 'US'),
+      startLocale: const Locale('zh', 'TW'),
       child: const VideoDownloader(),
     ),
   );

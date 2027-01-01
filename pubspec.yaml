@@ -1,5 +1,5 @@
 name: video_downloader
-description: Youtube videos downloader
+description: Save a single video from an http or https URL
 publish_to: 'none'
 
 version: 1.0.0
@@ -23,6 +23,7 @@ dev_dependencies:
 
   flutter_lints: ^3.0.0
   flutter_launcher_icons: "^0.13.1"
+  shared_preferences: ^2.2.3
 
 flutter:
   uses-material-design: true
@@ -40,8 +41,8 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/images/logo.png"
-    background_color: "#hexcode"
-    theme_color: "#hexcode"
+    background_color: "#F0FDFA"
+    theme_color: "#0D9488"
   windows:
     generate: true
     image_path: "assets/images/logo.png"

@@ -11,6 +11,7 @@ Future<void> copyFolder() async {
 
   final dirTemp = await getApplicationCacheDirectory();
   binFolder = dirTemp.path;
+  await Directory(binFolder).create(recursive: true);
 
   for (final program in programWindows) {
     final from = '$binWindows/$program';
@@ -19,7 +20,8 @@ Future<void> copyFolder() async {
   }
 }
 
-Future<void> movePrograms(String from, String to, {bool doChmod = false}) async {
+Future<void> movePrograms(String from, String to,
+    {bool doChmod = false}) async {
   try {
     final bytes = await rootBundle.load(from);
     final file = File(to);
@@ -31,7 +33,7 @@ Future<void> movePrograms(String from, String to, {bool doChmod = false}) async 
       ),
     );
     if (doChmod && !Platform.isWindows) {
-      await Process.run('chmod', ['+x', to]);
+      await Process.run('chmod', ['+x', to], runInShell: false);
     }
   } catch (_) {
     // Missing bundled tools are reported later when a download starts.
